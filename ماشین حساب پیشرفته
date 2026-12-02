@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ماشین حساب حرفه‌ای</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;display:flex;justify-content:center;
+align-items:center;padding:20px;background:linear-gradient(135deg,#07111f,#123b53);
+font-family:Tahoma,Arial;color:white
+}
+.calculator{
+width:100%;max-width:430px;padding:22px;border-radius:24px;
+background:#152638;box-shadow:0 15px 50px #0008;border:1px solid #34516b
+}
+header{display:flex;justify-content:space-between;align-items:center}
+header h2{font-size:19px}
+.display{background:#081522;padding:18px;border-radius:14px;margin:15px 0}
+#expression{direction:ltr;text-align:left;color:#8da8bd;min-height:24px;overflow-wrap:anywhere}
+#result{direction:ltr;text-align:left;font-size:32px;margin-top:12px;overflow-wrap:anywhere}
+#message{color:#ff7777;font-size:12px;margin-top:8px;min-height:15px}
+.buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+button{border:0;border-radius:11px;padding:15px 3px;background:#2b4259;color:white;font-size:15px;cursor:pointer}
+button:hover{filter:brightness(1.25)}
+.op{background:#146b86}
+.special{background:#394d67}
+.clear{background:#b83c4a}
+.equal{background:#00a889;grid-column:span 2}
+.history{border-top:1px solid #34516b;margin-top:20px;padding-top:10px}
+.history-head{display:flex;justify-content:space-between;align-items:center}
+.history-head h3{font-size:14px}
+.history-head button{padding:8px}
+.history-item{direction:ltr;text-align:left;background:#263e54;padding:10px;margin:6px 0;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.history-item:hover{background:#3a5975}
+#historyList{max-height:130px;overflow:auto}
+@media(max-width:380px){button{padding:12px 2px;font-size:13px}.calculator{padding:13px}}
+</style>
+</head>
+<body>
+<div class="calculator">
+<header>
+<h2>🧮 ماشین حساب PRO</h2>
+<span>v1.0</span>
+</header>
+
+<div class="display">
+<div id="expression"></div>
+<div id="result">0</div>
+<div id="message"></div>
+</div>
+
+<div class="buttons">
+<button class="clear" onclick="clearAll()">AC</button>
+<button class="special" onclick="backspace()">⌫</button>
+<button class="special" onclick="add('(')">(</button>
+<button class="special" onclick="add(')')">)</button>
+<button class="op" onclick="add('/')">÷</button>
+
+<button class="special" onclick="add('sin(')">sin</button>
+<button class="special" onclick="add('cos(')">cos</button>
+<button class="special" onclick="add('tan(')">tan</button>
+<button class="special" onclick="add('sqrt(')">√</button>
+<button class="op" onclick="add('*')">×</button>
+
+<button class="special" onclick="add('log(')">log</button>
+<button class="special" onclick="add('ln(')">ln</button>
+<button class="special" onclick="add('abs(')">|x|</button>
+<button class="special" onclick="add('cbrt(')">∛</button>
+<button class="op" onclick="add('-')">−</button>
+
+<button onclick="add('7')">7</button>
+<button onclick="add('8')">8</button>
+<button onclick="add('9')">9</button>
+<button class="special" onclick="add('^')">xʸ</button>
+<button class="op" onclick="add('+')">+</button>
+
+<button onclick="add('4')">4</button>
+<button onclick="add('5')">5</button>
+<button onclick="add('6')">6</button>
+<button class="special" onclick="add('!')">n!</button>
+<button class="special" onclick="add('floor(')">⌊x⌋</button>
+
+<button onclick="add('1')">1</button>
+<button onclick="add('2')">2</button>
+<button onclick="add('3')">3</button>
+<button class="special" onclick="add('ceil(')">⌈x⌉</button>
+<button class="special" onclick="add('round(')">Round</button>
+
+<button onclick="add('0')">0</button>
+<button onclick="add('.')">.</button>
+<button class="special" onclick="add('pi')">π</button>
+<button class="special" onclick="add('e')">e</button>
+<button class="special" onclick="add('%')">%</button>
+
+<button class="equal" onclick="calculate()">= محاسبه</button>
+<button class="special" onclick="add('ans')">ANS</button>
+</div>
+
+<div class="history">
+<div class="history-head">
+<h3>📜 تاریخچه محاسبات</h3>
+<button class="clear" onclick="clearHistory()">پاک کردن</button>
+</div>
+<div id="historyList"></div>
+</div>
+</div>
+
+<script>
+const exp=document.getElementById("expression");
+const res=document.getElementById("result");
+const msg=document.getElementById("message");
+const historyList=document.getElementById("historyList");
+
+let current="";
+let lastAnswer=0;
+let history=[];
+
+function add(v){
+current+=v;
+exp.textContent=current;
+msg.textContent="";
+}
+
+function clearAll(){
+current="";
+exp.textContent="";
+res.textContent="0";
+msg.textContent="";
+}
+
+function backspace(){
+current=current.slice(0,-1);
+exp.textContent=current;
+msg.textContent="";
+}
+
+function factorial(n){
+if(!Number.isInteger(n)||n<0||n>170)
+throw Error("فاکتوریل باید عدد صحیح بین صفر تا ۱۷۰ باشد");
+let r=1;
+for(let i=2;i<=n;i++)r*=i;
+return r;
+}
+
+function tokenize(input){
+const s=input.toLowerCase().replace(/π/g,"pi").replace(/×/g,"*").replace(/÷/g,"/");
+const tokens=[];
+let i=0;
+
+while(i<s.length){
+if(/\s/.test(s[i])){i++;continue;}
+
+const number=s.slice(i).match(/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/);
+if(number){
+tokens.push({type:"number",value:Number(number[0])});
+i+=number[0].length;
+continue;
+}
+
+const word=s.slice(i).match(/^[a-z]+/);
+if(word){
+tokens.push({type:"word",value:word[0]});
+i+=word[0].length;
+continue;
+}
+
+if("+-*/^()%!".includes(s[i])){
+tokens.push({type:"symbol",value:s[i]});
+i++;
+continue;
+}
+
+throw Error("کاراکتر نامعتبر: "+s[i]);
+}
+
+return tokens;
+}
+
+function parse(input){
+const tokens=tokenize(input);
+let pos=0;
+
+function peek(){return tokens[pos]?.value}
+function take(){return tokens[pos++]}
+
+function primary(){
+let t=take();
+if(!t)throw Error("عبارت ناقص است");
+
+let value;
+
+if(t.type==="number"){
+value=t.value;
+}
+else if(t.type==="word"){
+if(t.value==="pi")value=Math.PI;
+else if(t.value==="e")value=Math.E;
+else if(t.value==="ans")value=lastAnswer;
+else{
+const functions={
+sin:x=>Math.sin(x*Math.PI/180),
+cos:x=>Math.cos(x*Math.PI/180),
+tan:x=>{
+if(Math.abs(Math.cos(x*Math.PI/180))<1e-12)
+throw Error("تانژانت تعریف نشده است");
+return Math.tan(x*Math.PI/180);
+},
+sqrt:x=>{
+if(x<0)throw Error("رادیکال عدد منفی تعریف نشده است");
+return Math.sqrt(x);
+},
+cbrt:x=>Math.cbrt(x),
+log:x=>{
+if(x<=0)throw Error("ورودی لگاریتم باید مثبت باشد");
+return Math.log10(x);
+},
+ln:x=>{
+if(x<=0)throw Error("ورودی لگاریتم باید مثبت باشد");
+return Math.log(x);
+},
+abs:x=>Math.abs(x),
+floor:x=>Math.floor(x),
+ceil:x=>Math.ceil(x),
+round:x=>Math.round(x)
+};
+
+const fn=functions[t.value];
+if(!fn)throw Error("تابع ناشناخته");
+
+if(take()?.value!=="(")throw Error("پرانتز باز لازم است");
+value=expression();
+if(take()?.value!==")")throw Error("پرانتز بسته لازم است");
+value=fn(value);
+}
+}
+else if(t.value==="("){
+value=expression();
+if(take()?.value!==")")throw Error("پرانتز بسته لازم است");
+}
+else if(t.value==="+"){
+value=unary();
+}
+else if(t.value==="-"){
+value=-unary();
+}
+else{
+throw Error("عبارت نامعتبر است");
+}
+
+while(peek()==="!"||peek()==="%"){
+const op=take().value;
+if(op==="!")value=factorial(value);
+else value/=100;
+}
+
+return value;
+}
+
+function power(){
+let a=primary();
+if(peek()==="^"){
+take();
+a=Math.pow(a,unary());
+}
+return a;
+}
+
+function unary(){
+if(peek()==="+"){take();return unary();}
+if(peek()==="-"){take();return -unary();}
+return power();
+}
+
+function term(){
+let a=unary();
+while(peek()==="*"||peek()==="/"){
+const op=take().value;
+const b=unary();
+if(op==="/"){
+if(b===0)throw Error("تقسیم بر صفر امکان‌پذیر نیست");
+a/=b;
+}else a*=b;
+}
+return a;
+}
+
+function expression(){
+let a=term();
+while(peek()==="+"||peek()==="-"){
+const op=take().value;
+const b=term();
+a=op==="+"?a+b:a-b;
+}
+return a;
+}
+
+if(!tokens.length)throw Error("چیزی وارد نشده است");
+
+const answer=expression();
+
+if(pos!==tokens.length)throw Error("عبارت ریاضی نامعتبر است");
+if(!Number.isFinite(answer))throw Error("نتیجه خارج از محدوده مجاز است");
+
+return answer;
+}
+
+function calculate(){
+try{
+if(!current.trim())return;
+const answer=parse(current);
+lastAnswer=answer;
+const formatted=Number(answer.toPrecision(12));
+res.textContent=formatted.toLocaleString("en-US");
+msg.textContent="";
+history.unshift({expression:current,result:formatted});
+renderHistory();
+}catch(error){
+msg.textContent=error.message;
+}
+}
+
+function renderHistory(){
+historyList.innerHTML="";
+history.forEach((item,index)=>{
+const div=document.createElement("div");
+div.className="history-item";
+div.textContent=item.expression+" = "+item.result;
+div.onclick=()=>{
+current=item.expression;
+exp.textContent=current;
+res.textContent=item.result;
+msg.textContent="";
+};
+historyList.appendChild(div);
+});
+}
+
+function clearHistory(){
+history=[];
+renderHistory();
+}
+
+document.addEventListener("keydown",e=>{
+if(/^[0-9.]$/.test(e.key)){
+add(e.key);
+}else if("+-*/^()%!".includes(e.key)){
+add(e.key);
+}else if(e.key==="Enter"||e.key==="="){
+e.preventDefault();
+calculate();
+}else if(e.key==="Backspace"){
+backspace();
+}else if(e.key==="Escape"){
+clearAll();
+}
+});
+</script>
+</body>
+</html>
